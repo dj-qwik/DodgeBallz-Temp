@@ -1,5 +1,10 @@
 # Game1
 
-MooCrewGames project. Connection test from Claude (unsunga).
+MooCrewGames project, built with Godot 4.
 
-Second connection test from Claude, 2026-11-29: read and push access both working.
+## Getting started
+1. Clone this repo.
+2. Open Godot → **Import** → select `project.godot` in this folder.
+3. Press F5 to run.
+
+Everyone should use the same Godot version.
