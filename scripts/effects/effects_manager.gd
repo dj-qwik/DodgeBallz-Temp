@@ -26,6 +26,8 @@ var _ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _aim_marker: MeshInstance3D
 var _slowmo_token := 0
+var _flash_rect: ColorRect
+var _flash_tween: Tween
 
 
 func bind(p_match: MatchController, p_camera: MatchCamera) -> void:
@@ -40,6 +42,14 @@ func bind(p_match: MatchController, p_camera: MatchCamera) -> void:
 
 func _ready() -> void:
 	_rng.seed = 99
+	var layer := CanvasLayer.new()
+	layer.layer = 0 # above the 3D scene, below the HUD
+	add_child(layer)
+	_flash_rect = ColorRect.new()
+	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_rect.color = Color(1, 1, 1, 0)
+	layer.add_child(_flash_rect)
 	_blood_mat = StandardMaterial3D.new()
 	_blood_mat.albedo_color = Color(0.75, 0.02, 0.05)
 	_blood_mat.roughness = 0.3
@@ -160,7 +170,10 @@ func _on_eliminated(ch: DodgeballCharacter, ball: Ball, tier: int, dir: Vector3,
 	_spawn_ragdoll(ch, from_pos, dir, power)
 	_burst(chest, dir + Vector3.UP * 0.6, int(16 + power * 12), violence_full)
 	_burst(chest, Vector3.UP, 10 + int(power * 4), false, Color(1.0, 1.0, 0.85))
-	_shockwave(chest, 1.2 + power * 0.5, Color(1.0, 0.95, 0.7))
+	_shockwave(chest, 2.4 + power * 0.8, Color(1.0, 0.95, 0.7))
+	_shockwave(from_pos + Vector3.UP * 0.05, 1.6 + power * 0.6, Color(1.0, 0.6, 0.3))
+	var ours := ch.team == 0
+	_screen_flash(Color(1.0, 0.15, 0.1) if ours else Color(1.0, 1.0, 0.92), 0.28 + 0.1 * power)
 	if cause == &"caught":
 		_pow_text(chest, "OUT!", 1.0, Color(1.0, 0.9, 0.3))
 	else:
@@ -171,10 +184,10 @@ func _on_eliminated(ch: DodgeballCharacter, ball: Ball, tier: int, dir: Vector3,
 			_decal(from_pos + dir * _rng.randf_range(0.3, 1.2 + power * 0.9) + Vector3(_rng.randf_range(-0.7, 0.7), 0.0, _rng.randf_range(-0.7, 0.7)),
 				_rng.randf_range(0.35, 0.65) + power * 0.14)
 	if camera:
-		camera.add_trauma(0.28 + 0.13 * power)
-		camera.punch(0.35 + 0.13 * power, dir)
-	# freeze-frame on every hit, longer for bigger ones
-	_hit_stop(0.05 + 0.025 * power)
+		camera.add_trauma(0.45 + 0.12 * power)
+		camera.punch(0.55 + 0.1 * power, dir)
+	# freeze-frame on every hit, longer for bigger ones, then a slow-mo tail on big hits
+	_impact_time(power)
 
 
 func _on_caught(ch: DodgeballCharacter, _b: Ball, perfect: bool) -> void:
@@ -211,7 +224,7 @@ func _pow_text(pos: Vector3, text: String, size: float, color: Color) -> void:
 		l.font_size = 96
 		l.outline_size = 28
 		l.outline_modulate = Color(0.05, 0.02, 0.02)
-		l.pixel_size = 0.006
+		l.pixel_size = 0.013
 		add_child(l)
 		_pows.append(l)
 	else:
@@ -395,15 +408,46 @@ func _decal(pos: Vector3, size: float) -> void:
 
 
 func _slow_mo(scale: float, real_seconds: float) -> void:
+	_time_sequence([[scale, real_seconds]])
+
+
+## Runs [[time_scale, real_seconds], ...] in order, then returns to normal speed.
+## A newer sequence cancels an older one.
+func _time_sequence(steps: Array) -> void:
 	_slowmo_token += 1
 	var token := _slowmo_token
-	Engine.time_scale = scale
-	get_tree().create_timer(real_seconds, true, false, true).timeout.connect(func():
-		if token == _slowmo_token:
-			Engine.time_scale = 1.0)
+	for s in steps:
+		if token != _slowmo_token:
+			return
+		Engine.time_scale = s[0]
+		await get_tree().create_timer(s[1], true, false, true).timeout
+	if token == _slowmo_token:
+		Engine.time_scale = 1.0
 
 
 func _hit_stop(real_seconds: float) -> void:
 	if Engine.time_scale < 1.0:
 		return
-	_slow_mo(0.05, real_seconds)
+	_slow_mo(0.02, real_seconds)
+
+
+## Freeze frame, then (for big hits) a short slow-motion tail.
+func _impact_time(power: float) -> void:
+	var steps: Array = [[0.02, 0.09 + 0.04 * power]]
+	if power >= 3.0:
+		steps.append([0.3, 0.12 + 0.05 * power])
+	_time_sequence(steps)
+
+
+## Full-screen color flash (presentation only).
+func _screen_flash(color: Color, strength: float) -> void:
+	if _flash_rect == null:
+		return
+	if camera != null:
+		strength *= camera.shake_scale # "Screen shake" setting also turns off flashes
+	_flash_rect.color = Color(color.r, color.g, color.b, clampf(strength, 0.0, 0.85))
+	if _flash_tween != null:
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.set_ignore_time_scale(true)
+	_flash_tween.tween_property(_flash_rect, "color:a", 0.0, 0.22 + strength * 0.2).set_ease(Tween.EASE_OUT)

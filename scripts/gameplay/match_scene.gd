@@ -12,6 +12,7 @@ var _autoplay := false
 var _autoshot := -1.0
 var _shot_taken := false
 var _shot_on_throw := false
+var _shot_on_hit := false
 
 
 func _ready() -> void:
@@ -25,6 +26,8 @@ func _ready() -> void:
 			GameManager.match_seed = int(arg.get_slice("=", 1))
 		elif arg == "--shot-on-throw":
 			_shot_on_throw = true
+		elif arg == "--shot-on-hit":
+			_shot_on_hit = true
 	var rules := GameManager.rules_for_mode()
 	rules.rhythm_enabled = SettingsManager.rhythm_boost
 	ArenaBuilder.build(self, rules)
@@ -64,6 +67,15 @@ func _ready() -> void:
 	_apply_settings()
 	_connect_audio()
 	match_ctrl.match_ended.connect(_on_match_ended)
+	if _shot_on_hit:
+		match_ctrl.character_eliminated.connect(func(_c, _b, tier, _d, cause, _f):
+			if tier >= 2 and cause == &"hit" and not _shot_taken:
+				_shot_taken = true
+				await get_tree().create_timer(0.06, true, false, true).timeout
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("user://autoshot.png")
+				print("AUTOSHOT saved on hit tier ", tier)
+				get_tree().quit())
 	if _shot_on_throw:
 		match_ctrl.ball_thrown.connect(func(_c, b):
 			if _autoshot < 0.0 and b.throw_speed > 22.0:

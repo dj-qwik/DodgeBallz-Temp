@@ -432,7 +432,7 @@ func _build_pause(root: Control) -> void:
 	menu.pressed.connect(func(): menu_requested.emit())
 	v.add_child(menu)
 	v.add_child(_toggle("Full violence", SettingsManager.violence_full, func(on): SettingsManager.violence_full = on))
-	v.add_child(_toggle("Screen shake", SettingsManager.screen_shake > 0.0, func(on): SettingsManager.screen_shake = 1.0 if on else 0.0))
+	v.add_child(_toggle("Screen shake & flashes", SettingsManager.screen_shake > 0.0, func(on): SettingsManager.screen_shake = 1.0 if on else 0.0))
 	v.add_child(_toggle("Aim assist", SettingsManager.aim_assist, func(on): SettingsManager.aim_assist = on))
 	v.add_child(_toggle("Slow-mo on perfect catch", SettingsManager.slow_motion, func(on): SettingsManager.slow_motion = on))
 	v.add_child(_toggle("Rhythm boost (advanced, next match)", SettingsManager.rhythm_boost, func(on): SettingsManager.rhythm_boost = on))

@@ -57,7 +57,7 @@ func _ready() -> void:
 	left.add_child(_check("Full violence (blood, flying parts)", SettingsManager.violence_full, func(on): SettingsManager.violence_full = on))
 	left.add_child(_check("Aim assist", SettingsManager.aim_assist, func(on): SettingsManager.aim_assist = on))
 	left.add_child(_check("Rhythm boost (advanced: tap F on the beats)", SettingsManager.rhythm_boost, func(on): SettingsManager.rhythm_boost = on))
-	left.add_child(_check("Screen shake", SettingsManager.screen_shake > 0.0, func(on): SettingsManager.screen_shake = 1.0 if on else 0.0))
+	left.add_child(_check("Screen shake & flashes", SettingsManager.screen_shake > 0.0, func(on): SettingsManager.screen_shake = 1.0 if on else 0.0))
 	var quit := UIKit.button("QUIT", 24)
 	quit.pressed.connect(func(): get_tree().quit())
 	left.add_child(quit)
