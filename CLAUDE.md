@@ -39,4 +39,5 @@ results, bugs/blockers, launch instructions, outstanding decisions and recommend
   `user://autoshot.png` (`%APPDATA%\Godot\app_userdata\Dodge Ballz\`).
 - The simulation (`scripts/rules/match_controller.gd`) must not read devices, autoloads or rendering
   state. Presentation reacts to its signals. See docs/ARCHITECTURE.md.
+- Pushing: always `git pushall` (repo alias) - pushes `main` to dj-qwik/DodgeBallz-Temp `main` AND MooCrewGames/Game1 `Ballz`.
 - Current phase: Phase 2 complete (awaiting approval). Next proposed: Phase 3 vertical slice.
