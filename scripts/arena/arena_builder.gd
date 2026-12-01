@@ -1,7 +1,7 @@
 class_name ArenaBuilder
 extends RefCounted
 ## TEMPORARY ASSET: graybox "dilapidated neighborhood gym" assembled from primitives.
-## Court is 18 x 10 m (bible section 04). Ball walls in the sim are the court boundary,
+## Court is 22 x 12 m (bible prototype was 18 x 10; see D-017). Ball walls in the sim are the court boundary,
 ## shown as padded boards topped with scratched plexiglass.
 
 

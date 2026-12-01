@@ -177,8 +177,8 @@ func _start_round() -> void:
 
 
 func spawn_point(ch: DodgeballCharacter) -> Vector3:
-	var zs := [0.0, -2.8, 2.8, -1.4, 1.4, 4.0]
-	return Vector3(ch.side_sign() * 6.0, 0.0, zs[ch.slot % zs.size()])
+	var zs := [0.0, -0.55, 0.55, -0.28, 0.28, 0.8]
+	return Vector3(ch.side_sign() * rules.court_half_length * 0.67, 0.0, float(zs[ch.slot % zs.size()]) * rules.court_half_width)
 
 
 func _update_round_clock(_dt: float) -> void:
@@ -571,6 +571,8 @@ func throw_super(ch: DodgeballCharacter) -> void:
 
 
 func activate_stance(ch: DodgeballCharacter) -> void:
+	if practice and ch.team == 1:
+		return # practice dummies never use supers
 	ch.meter = 0.0
 	ch.stance_timer = 3.0
 	super_used.emit(ch, ch.definition.super_id)
@@ -812,6 +814,7 @@ func _resolve_events(events: Array) -> void:
 				var v := b.velocity - 2.0 * b.velocity.dot(n) * n
 				b.position += n * 0.02
 				b.make_dead(v * rules.bounce)
+				b.squash(n, clampf(dir.length() / 30.0, 0.3, 1.0))
 				emit_cue(&"bounce", b.position, clampf(dir.length() / 30.0, 0.2, 1.0), null)
 			&"hit":
 				var c: DodgeballCharacter = e["ch"]
@@ -829,6 +832,7 @@ func _resolve_events(events: Array) -> void:
 				var c: DodgeballCharacter = e["ch"]
 				c.block_timer = 0.0
 				b.make_dead(-dir * 0.3 + Vector3.UP * 3.0)
+				b.squash(-dir, 1.0)
 				add_meter(c, rules.meter_block)
 				ball_blocked.emit(c, b)
 			&"receive":
@@ -859,6 +863,7 @@ func _queue_hit(list: Array, b: Ball, c: DodgeballCharacter, dir: Vector3) -> vo
 		var away := b.position - c.chest()
 		away.y = maxf(away.y, 0.3)
 		b.make_dead(away.normalized() * dir.length() * 0.22 + Vector3.UP * 2.5)
+		b.squash(-dir, 1.0)
 
 
 func _resolve_catch(c: DodgeballCharacter, b: Ball, perfect: bool, stance: bool, to_eliminate: Array) -> void:
@@ -923,7 +928,7 @@ func _revive_one(team: int) -> void:
 
 func _revive(c: DodgeballCharacter) -> void:
 	c.active = true
-	c.position = Vector3(c.side_sign() * 7.5, 0.0, clampf(c.position.z * 0.0 + (c.slot - 1) * 2.5, -4.0, 4.0))
+	c.position = Vector3(c.side_sign() * rules.court_half_length * 0.83, 0.0, (c.slot - 1) * rules.court_half_width * 0.45)
 	c.velocity = Vector3.ZERO
 	c.facing = Vector3(-c.side_sign(), 0.0, 0.0)
 	c.invuln_timer = rules.revive_invuln
@@ -943,7 +948,7 @@ func _practice_upkeep(dt: float) -> void:
 		if b.state == Ball.State.LOOSE and b.position.x > 0.0:
 			b.idle_time += dt
 			if b.idle_time > 4.0:
-				b.reset_neutral(Vector3(rng.randf_range(-7.0, -2.0), rules.ball_radius, rng.randf_range(-4.0, 4.0)))
+				b.reset_neutral(Vector3(-rules.court_half_length * rng.randf_range(0.25, 0.75), rules.ball_radius, rules.court_half_width * rng.randf_range(-0.7, 0.7)))
 		else:
 			b.idle_time = 0.0
 

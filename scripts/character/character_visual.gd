@@ -239,3 +239,50 @@ func animate(ch: DodgeballCharacter, delta: float) -> void:
 
 	# revive invulnerability flicker
 	body_root.visible = ch.invuln_timer <= 0.0 or fmod(_t, 0.14) < 0.09
+
+
+## Presentation: flash every part a solid color for a moment (impact frame).
+func flash(color: Color, seconds: float) -> void:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	var meshes: Array[MeshInstance3D] = []
+	_collect_meshes(self, meshes)
+	for mi in meshes:
+		mi.material_overlay = mat
+	get_tree().create_timer(seconds, true, false, true).timeout.connect(func():
+		for mi in meshes:
+			if is_instance_valid(mi):
+				mi.material_overlay = null)
+
+
+func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+	for c in node.get_children():
+		if c is MeshInstance3D:
+			out.append(c)
+		_collect_meshes(c, out)
+
+
+## Menu idle animation. excited = selected: hop and wave both arms.
+func idle_pose(t: float, excited: bool) -> void:
+	if body_root == null:
+		return
+	var sway := sin(t * 2.0)
+	leg_l.rotation.x = 0.0
+	leg_r.rotation.x = 0.0
+	head.rotation.x = 0.0
+	if excited:
+		var wave := sin(t * 9.0) * 0.35
+		arm_l.rotation = Vector3(0.0, 0.0, -2.5 - wave)
+		arm_r.rotation = Vector3(0.0, 0.0, 2.5 - wave)
+		body_root.position.y = absf(sin(t * 6.0)) * 0.14
+		for p in pupils:
+			p.scale = Vector3.ONE * 1.3
+		jaw.scale = Vector3(0.24, 0.14, 0.12)
+	else:
+		arm_l.rotation = Vector3(0.15 * sway, 0.0, -0.2)
+		arm_r.rotation = Vector3(-0.15 * sway, 0.0, 0.2)
+		body_root.position.y = sin(t * 2.0) * 0.015
+		for p in pupils:
+			p.scale = Vector3.ONE
+		jaw.scale = Vector3(0.24, 0.05, 0.12)

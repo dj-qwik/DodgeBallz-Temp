@@ -18,9 +18,9 @@ extends Resource
 @export var friendly_fire: bool = false
 
 @export_group("Court")
-@export var court_half_length: float = 9.0
-@export var court_half_width: float = 5.0
-@export var activation_line: float = 3.0
+@export var court_half_length: float = 11.0
+@export var court_half_width: float = 6.0
+@export var activation_line: float = 3.5
 
 @export_group("Movement")
 @export var walk_speed: float = 5.5

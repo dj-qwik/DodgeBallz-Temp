@@ -110,11 +110,14 @@ func _think(ch: DodgeballCharacter, m: MatchController) -> void:
 		return
 	if dummy:
 		goal = Goal.POSITION
-		move_spot = Vector3(side * rng.randf_range(3.0, 7.5), 0.0, rng.randf_range(-4.0, 4.0))
+		var hl := m.rules.court_half_length
+		var hw := m.rules.court_half_width
+		move_spot = Vector3(side * hl * rng.randf_range(0.33, 0.83), 0.0, hw * rng.randf_range(-0.75, 0.75))
 		return
 	goal = Goal.POSITION
-	var depth := 6.5 if _enemy_with_ball(ch, m) != null else 4.5
-	var lanes := [0.0, -3.0, 3.0]
+	var hl := m.rules.court_half_length
+	var depth := hl * (0.72 if _enemy_with_ball(ch, m) != null else 0.5)
+	var lanes := [0.0, -0.6 * m.rules.court_half_width, 0.6 * m.rules.court_half_width]
 	move_spot = Vector3(side * (depth + rng.randf_range(-1.0, 1.5)), 0.0,
 		float(lanes[ch.slot % 3]) + rng.randf_range(-1.0, 1.0))
 
@@ -139,7 +142,8 @@ func _plan_attack(ch: DodgeballCharacter, m: MatchController) -> void:
 		hold_patience = rng.randf_range(1.5, 3.0)
 	var side := m.side_sign(ch.team)
 	var tz := target_enemy.position.z if target_enemy != null else 0.0
-	move_spot = Vector3(side * rng.randf_range(3.8, 6.5), 0.0, clampf(tz + rng.randf_range(-2.5, 2.5), -4.0, 4.0))
+	var lim := m.rules.court_half_width - 1.0
+	move_spot = Vector3(side * m.rules.court_half_length * rng.randf_range(0.42, 0.72), 0.0, clampf(tz + rng.randf_range(-2.5, 2.5), -lim, lim))
 
 
 func _pick_target(ch: DodgeballCharacter, m: MatchController) -> DodgeballCharacter:

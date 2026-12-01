@@ -43,6 +43,14 @@ var _mat: StandardMaterial3D
 var _trail: CPUParticles3D
 var _trail_mat: StandardMaterial3D
 var _spin := 0.0
+var _squash := 0.0
+var _squash_normal := Vector3.UP
+var _wobble_t := 0.0
+var _yaw := 0.0
+
+const STRETCH_START := 14.0 ## m/s where the ball starts to stretch
+const STRETCH_FULL := 42.0 ## m/s at full stretch
+const STRETCH_MAX := 1.6 ## extra length at full stretch (2.6x long)
 
 
 func is_collectible() -> bool:
@@ -145,7 +153,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _mesh == null:
 		return
-	_mesh.scale = Vector3.ONE * radius
+
 	var live := state == State.LIVE
 	_trail.emitting = live
 	if live:
@@ -157,8 +165,35 @@ func _process(delta: float) -> void:
 	else:
 		_mat.emission_enabled = state == State.HELD and rush_restricted == false and holder != null and holder.meter >= 1.0
 		_mat.emission = Color(1.0, 0.3, 1.0)
+	_squash = maxf(0.0, _squash - delta * 6.0)
+	var speed := velocity.length()
+	if live and speed > STRETCH_START:
+		# comic speed-stretch: an oval along the flight path, volume roughly preserved
+		var k := clampf((speed - STRETCH_START) / (STRETCH_FULL - STRETCH_START), 0.0, 1.0)
+		var length := 1.0 + k * STRETCH_MAX + sin(_wobble_t * 40.0) * 0.06 * k
+		var width := 1.0 / sqrt(length)
+		_wobble_t += delta
+		var dir := velocity / speed
+		var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT
+		_mesh.basis = Basis.looking_at(dir, up) * Basis.from_scale(Vector3(width, width, length) * radius)
+		return
+	if _squash > 0.0:
+		# pancake on impact, flattened against the surface it hit
+		var s := _squash
+		var n := _squash_normal
+		var side := Vector3.RIGHT if absf(n.dot(Vector3.RIGHT)) < 0.9 else Vector3.FORWARD
+		var b := Basis.looking_at(n, side)
+		_mesh.basis = b * Basis.from_scale(Vector3(1.0 + 0.5 * s, 1.0 + 0.5 * s, 1.0 - 0.55 * s) * radius)
+		return
 	# cheap roll so balls feel physical
 	var v := Vector2(velocity.x, velocity.z)
 	if v.length() > 0.1:
 		_spin += v.length() * delta / maxf(radius, 0.05)
-		_mesh.rotation = Vector3(_spin, atan2(v.x, v.y), 0.0)
+		_yaw = atan2(v.x, v.y)
+	_mesh.basis = Basis.from_euler(Vector3(_spin, _yaw, 0.0)).scaled(Vector3.ONE * radius)
+
+
+## Presentation only: squash the ball flat against a surface (normal points away from it).
+func squash(normal: Vector3, amount: float = 1.0) -> void:
+	_squash = clampf(amount, 0.0, 1.0)
+	_squash_normal = normal.normalized() if normal.length() > 0.01 else Vector3.UP

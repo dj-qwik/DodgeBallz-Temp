@@ -11,6 +11,7 @@ var human := HumanInput.new()
 var _autoplay := false
 var _autoshot := -1.0
 var _shot_taken := false
+var _shot_on_throw := false
 
 
 func _ready() -> void:
@@ -22,6 +23,8 @@ func _ready() -> void:
 			_autoshot = float(arg.get_slice("=", 1))
 		elif arg.begins_with("--seed="):
 			GameManager.match_seed = int(arg.get_slice("=", 1))
+		elif arg == "--shot-on-throw":
+			_shot_on_throw = true
 	var rules := GameManager.rules_for_mode()
 	rules.rhythm_enabled = SettingsManager.rhythm_boost
 	ArenaBuilder.build(self, rules)
@@ -61,6 +64,10 @@ func _ready() -> void:
 	_apply_settings()
 	_connect_audio()
 	match_ctrl.match_ended.connect(_on_match_ended)
+	if _shot_on_throw:
+		match_ctrl.ball_thrown.connect(func(_c, b):
+			if _autoshot < 0.0 and b.throw_speed > 22.0:
+				_autoshot = match_ctrl.match_time + 0.1)
 	match_ctrl.start_match()
 
 
@@ -96,7 +103,9 @@ func _connect_audio() -> void:
 	match_ctrl.character_eliminated.connect(func(_c, _b, tier, _d, cause, _f):
 		if tier <= 0:
 			return
-		AudioManager.play(&"thump", 2.0, randf_range(0.85, 1.15))
+		AudioManager.play(&"thump", 1.0 + tier, randf_range(1.05, 1.2) - tier * 0.08)
+		if tier >= 3:
+			AudioManager.play(&"block", 0.0, 0.6)
 		if cause == &"hit" and SettingsManager.violence_full:
 			AudioManager.play(&"splat", -2.0 + tier, randf_range(0.8, 1.2)))
 	match_ctrl.ball_caught.connect(func(_c, _b, perfect):

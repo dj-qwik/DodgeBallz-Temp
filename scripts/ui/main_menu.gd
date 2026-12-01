@@ -71,46 +71,26 @@ func _ready() -> void:
 	cols.add_child(right)
 	_team_label = UIKit.label("", 30, UIKit.GOLD, 8)
 	right.add_child(_team_label)
-	right.add_child(UIKit.label("Pick 3 Gym Rats. The rest play for the Weekend Warriors. (Practice uses your first pick.)", 16, Color(0.75, 0.75, 0.7), 0))
+	right.add_child(UIKit.label("Pick 3 Gym Rats. Your first pick is captain (and plays Practice). The rest join the Weekend Warriors.", 16, Color(0.75, 0.75, 0.7), 0))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	right.add_child(grid)
 	for id in GameManager.ROSTER:
 		var def := GameManager.get_def(id)
-		var b := Button.new()
-		b.toggle_mode = true
-		b.custom_minimum_size = Vector2(330, 92)
-		b.text = "%s\nPOW %d SPD %d CAT %d AGI %d CHG %d CTL %d\nSuper: %s" % [def.display_name.to_upper(),
-			def.power, def.speed, def.catch_skill, def.agility, def.charge_skill, def.control, def.super_name]
-		b.add_theme_font_size_override("font_size", 16)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = def.body_color.darkened(0.55)
-		sb.border_color = def.body_color
-		sb.set_border_width_all(2)
-		sb.content_margin_left = 12
-		var on := sb.duplicate() as StyleBoxFlat
-		on.bg_color = def.body_color.darkened(0.15)
-		on.border_color = UIKit.GOLD
-		on.set_border_width_all(5)
-		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", sb)
-		b.add_theme_stylebox_override("pressed", on)
-		b.add_theme_stylebox_override("hover_pressed", on)
-		var focus := on.duplicate() as StyleBoxFlat
-		focus.border_color = Color.WHITE
-		focus.set_border_width_all(4)
-		b.add_theme_stylebox_override("focus", focus)
-		b.button_pressed = GameManager.player_team.has(id)
-		b.toggled.connect(_on_toggle.bind(id))
-		b.mouse_entered.connect(func(): _info.text = "%s - %s\nSpecial: %s (Phase 3)   Super: %s" % [def.display_name, def.personality, def.special_name, def.super_name])
-		grid.add_child(b)
-		_team_buttons[id] = b
+		var card := CreatureCard.new()
+		grid.add_child(card)
+		card.setup(def)
+		card.button_pressed = GameManager.player_team.has(id)
+		card.toggled.connect(_on_toggle.bind(id))
+		var show_info := func(): _info.text = "%s - %s\nSpecial: %s (coming in Phase 3)" % [def.display_name, def.personality, def.special_name]
+		card.mouse_entered.connect(show_info)
+		card.focus_entered.connect(show_info)
+		_team_buttons[id] = card
 	_info = UIKit.label("", 18, Color(0.9, 0.88, 0.8), 0)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD
-	_info.custom_minimum_size = Vector2(660, 80)
+	_info.custom_minimum_size = Vector2(700, 50)
 	right.add_child(_info)
 	_refresh()
 	quick.grab_focus()
@@ -147,6 +127,8 @@ func _refresh() -> void:
 	for id in GameManager.player_team:
 		names.append(GameManager.get_def(id).display_name)
 	_team_label.text = "YOUR GYM RATS: " + ", ".join(names)
+	for id in _team_buttons:
+		(_team_buttons[id] as CreatureCard).set_slot(GameManager.player_team.find(id))
 
 
 func _start(mode: StringName) -> void:

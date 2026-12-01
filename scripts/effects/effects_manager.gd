@@ -123,9 +123,31 @@ func _process(_delta: float) -> void:
 		_aim_marker.visible = false
 
 
+const POW_WORDS := [
+	["BONK!", "BOP!", "THUD!"],
+	["WHAM!", "THWACK!", "SMACK!"],
+	["KA-BLAM!", "WALLOP!", "CRUNCH!"],
+	["KA-BOOM!", "OBLITERATED!", "SPLATTERED!"],
+	["DEVASTATED!", "ANNIHILATED!", "GOOD NIGHT!"],
+]
+const MAX_POWS := 6
+const MAX_RINGS := 6
+
+var _pows: Array[Label3D] = []
+var _pow_next := 0
+var _rings: Array[MeshInstance3D] = []
+var _ring_next := 0
+
+
 func _on_thrown(ch: DodgeballCharacter, b: Ball) -> void:
-	if camera and b.tier >= 3:
-		camera.add_trauma(0.08 * b.tier)
+	_burst(ch.position + Vector3.UP * 0.1, -ch.facing + Vector3.UP * 0.3, 6 + b.tier * 3, false, Color(0.85, 0.75, 0.6))
+	if camera == null:
+		return
+	if b.tier >= 3 or b.super_id != &"":
+		camera.add_trauma(0.1 * b.tier)
+		camera.punch(0.25 + 0.08 * b.tier, ch.facing)
+	elif ch.is_human and b.tier >= 2:
+		camera.punch(0.18, ch.facing)
 
 
 func _on_eliminated(ch: DodgeballCharacter, ball: Ball, tier: int, dir: Vector3, cause: StringName, from_pos: Vector3) -> void:
@@ -134,29 +156,114 @@ func _on_eliminated(ch: DodgeballCharacter, ball: Ball, tier: int, dir: Vector3,
 	var power := float(tier)
 	if cause == &"caught":
 		power = 1.0
-	_spawn_ragdoll(ch, from_pos, dir, power)
 	var chest := from_pos + Vector3(0.0, ch.definition.height * 0.6, 0.0)
-	_burst(chest, dir + Vector3.UP * 0.6, int(14 + power * 10), violence_full)
+	_spawn_ragdoll(ch, from_pos, dir, power)
+	_burst(chest, dir + Vector3.UP * 0.6, int(16 + power * 12), violence_full)
+	_burst(chest, Vector3.UP, 10 + int(power * 4), false, Color(1.0, 1.0, 0.85))
+	_shockwave(chest, 1.2 + power * 0.5, Color(1.0, 0.95, 0.7))
+	if cause == &"caught":
+		_pow_text(chest, "OUT!", 1.0, Color(1.0, 0.9, 0.3))
+	else:
+		var words: Array = POW_WORDS[clampi(tier - 1, 0, 4)]
+		_pow_text(chest, words[_rng.randi() % words.size()], 0.9 + power * 0.22, Color(1.0, 0.25 + 0.1 * (5 - power), 0.1))
 	if violence_full:
-		for i in int(2 + power * 2):
-			_decal(from_pos + dir * _rng.randf_range(0.3, 1.0 + power * 0.8) + Vector3(_rng.randf_range(-0.6, 0.6), 0.0, _rng.randf_range(-0.6, 0.6)),
-				_rng.randf_range(0.3, 0.6) + power * 0.12)
+		for i in int(3 + power * 2):
+			_decal(from_pos + dir * _rng.randf_range(0.3, 1.2 + power * 0.9) + Vector3(_rng.randf_range(-0.7, 0.7), 0.0, _rng.randf_range(-0.7, 0.7)),
+				_rng.randf_range(0.35, 0.65) + power * 0.14)
 	if camera:
-		camera.add_trauma(0.18 + 0.1 * power)
-	if tier >= 4:
-		_hit_stop(0.08)
+		camera.add_trauma(0.28 + 0.13 * power)
+		camera.punch(0.35 + 0.13 * power, dir)
+	# freeze-frame on every hit, longer for bigger ones
+	_hit_stop(0.05 + 0.025 * power)
 
 
 func _on_caught(ch: DodgeballCharacter, _b: Ball, perfect: bool) -> void:
-	_burst(ch.catch_center(), Vector3.UP, 18, false, Color(1.0, 1.0, 0.6))
+	var at := ch.catch_center()
+	_burst(at, Vector3.UP, 22, false, Color(1.0, 1.0, 0.6))
+	_shockwave(at, 1.4 if perfect else 0.9, Color(0.5, 1.0, 0.6))
+	_pow_text(at, "PERFECT!" if perfect else "SNAGGED!", 1.1 if perfect else 0.85, Color(0.4, 1.0, 0.5))
 	if camera:
-		camera.add_trauma(0.12)
+		camera.add_trauma(0.18)
+		camera.punch(0.3 if perfect else 0.18)
 	if perfect and slow_motion:
 		_slow_mo(0.3, 0.45)
+	else:
+		_hit_stop(0.05)
 
 
 func _on_blocked(ch: DodgeballCharacter, _b: Ball) -> void:
-	_burst(ch.catch_center(), Vector3.UP, 10, false, Color(0.7, 0.9, 1.0))
+	var at := ch.catch_center()
+	_burst(at, Vector3.UP, 14, false, Color(0.7, 0.9, 1.0))
+	_shockwave(at, 0.9, Color(0.6, 0.85, 1.0))
+	_pow_text(at, "DENIED!", 0.8, Color(0.6, 0.85, 1.0))
+	if camera:
+		camera.punch(0.2)
+	_hit_stop(0.04)
+
+
+## Comic-book impact word that pops, rises and fades.
+func _pow_text(pos: Vector3, text: String, size: float, color: Color) -> void:
+	var l: Label3D
+	if _pows.size() < MAX_POWS:
+		l = Label3D.new()
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.font_size = 96
+		l.outline_size = 28
+		l.outline_modulate = Color(0.05, 0.02, 0.02)
+		l.pixel_size = 0.006
+		add_child(l)
+		_pows.append(l)
+	else:
+		l = _pows[_pow_next]
+		_pow_next = (_pow_next + 1) % MAX_POWS
+	l.text = text
+	l.modulate = color
+	l.position = pos + Vector3(0.0, 0.8, 0.0)
+	l.rotation = Vector3(0.0, 0.0, _rng.randf_range(-0.25, 0.25))
+	l.scale = Vector3.ONE * 0.2
+	l.visible = true
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(l, "scale", Vector3.ONE * size * 1.25, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "scale", Vector3.ONE * size, 0.08)
+	tw.parallel().tween_property(l, "position", l.position + Vector3.UP * 0.9, 0.7)
+	tw.tween_property(l, "modulate:a", 0.0, 0.25)
+	tw.tween_callback(func(): l.visible = false)
+
+
+## Expanding flat ring on the floor/air at an impact.
+func _shockwave(pos: Vector3, size: float, color: Color) -> void:
+	var r: MeshInstance3D
+	if _rings.size() < MAX_RINGS:
+		r = MeshInstance3D.new()
+		var t := TorusMesh.new()
+		t.inner_radius = 0.85
+		t.outer_radius = 1.0
+		t.rings = 24
+		t.ring_segments = 4
+		r.mesh = t
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		r.material_override = mat
+		r.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(r)
+		_rings.append(r)
+	else:
+		r = _rings[_ring_next]
+		_ring_next = (_ring_next + 1) % MAX_RINGS
+	var m3 := r.material_override as StandardMaterial3D
+	m3.albedo_color = color
+	r.position = pos
+	r.visible = true
+	r.scale = Vector3(0.15, 0.15, 0.15)
+	r.rotation = Vector3(_rng.randf_range(-0.3, 0.3), 0.0, _rng.randf_range(-0.3, 0.3))
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(r, "scale", Vector3(size, size * 0.3, size), 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.parallel().tween_property(m3, "albedo_color:a", 0.0, 0.22)
+	tw.tween_callback(func(): r.visible = false)
 
 
 func clear_carnage() -> void:
@@ -186,9 +293,10 @@ func _spawn_ragdoll(ch: DodgeballCharacter, from_pos: Vector3, dir: Vector3, pow
 	vis.position = Vector3(0.0, -def.height * 0.5, 0.0)
 	vis.set_knocked_out()
 	add_child(body)
+	vis.flash(Color.WHITE, 0.12)
 	body.global_position = from_pos + Vector3(0.0, def.height * 0.5 + 0.05, 0.0)
 	body.rotation.y = ch.rotation.y
-	var impulse := dir.normalized() * (4.0 + power * 3.2) + Vector3.UP * (2.5 + power * 1.6)
+	var impulse := dir.normalized() * (6.0 + power * 4.2) + Vector3.UP * (3.5 + power * 2.0)
 	body.linear_velocity = impulse
 	body.angular_velocity = Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-1, 1), _rng.randf_range(-1, 1)) * (3.0 + power * 3.0)
 	_track_body(body)
