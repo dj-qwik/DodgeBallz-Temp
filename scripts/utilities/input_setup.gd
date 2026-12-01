@@ -44,6 +44,12 @@ static func register_defaults() -> void:
 	_joy(&"pause", JOY_BUTTON_START)
 	_key(&"toggle_help", [KEY_F1])
 
+	# Menu navigation: Godot's defaults have no controller button for accept/cancel.
+	_joy(&"ui_accept", JOY_BUTTON_A)
+	_joy(&"ui_cancel", JOY_BUTTON_B)
+	_joy(&"ui_focus_next", JOY_BUTTON_RIGHT_SHOULDER)
+	_joy(&"ui_focus_prev", JOY_BUTTON_LEFT_SHOULDER)
+
 
 static func _ensure(action: StringName) -> void:
 	if not InputMap.has_action(action):

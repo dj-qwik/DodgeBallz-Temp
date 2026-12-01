@@ -399,6 +399,17 @@ func toggle_pause() -> void:
 		return
 	_pause.visible = not _pause.visible
 	get_tree().paused = _pause.visible
+	if _pause.visible:
+		var first := SceneRouter.find_focus_target(_pause)
+		if first != null:
+			first.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# controller B closes the pause menu (Esc is already the pause toggle)
+	if _pause.visible and event is InputEventJoypadButton and event.is_action_pressed(&"ui_cancel"):
+		toggle_pause()
+		get_viewport().set_input_as_handled()
 
 
 func _build_pause(root: Control) -> void:

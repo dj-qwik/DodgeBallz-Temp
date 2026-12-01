@@ -99,6 +99,10 @@ func _ready() -> void:
 		b.add_theme_stylebox_override("hover", sb)
 		b.add_theme_stylebox_override("pressed", on)
 		b.add_theme_stylebox_override("hover_pressed", on)
+		var focus := on.duplicate() as StyleBoxFlat
+		focus.border_color = Color.WHITE
+		focus.set_border_width_all(4)
+		b.add_theme_stylebox_override("focus", focus)
 		b.button_pressed = GameManager.player_team.has(id)
 		b.toggled.connect(_on_toggle.bind(id))
 		b.mouse_entered.connect(func(): _info.text = "%s - %s\nSpecial: %s (Phase 3)   Super: %s" % [def.display_name, def.personality, def.special_name, def.super_name])

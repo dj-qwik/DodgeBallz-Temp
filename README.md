@@ -20,6 +20,7 @@ barely identifiable adult creatures. Godot 4.7.2, Windows PC.
 | Catch (empty hands) / block (holding a ball) | RMB | LT |
 | Jump / dodge | Space / Shift | A / B |
 | Pause / help | Esc / F1 | Start |
+| Menus | Mouse | Stick / D-pad to move, A to press, B to go back |
 | Extras: switch creature, pass, taunt | Tab, Q, T | D-pad |
 
 - **One clean hit eliminates.** Catching a live ball eliminates the thrower and revives your
