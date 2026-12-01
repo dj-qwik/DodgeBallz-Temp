@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/character_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+character_id = &"brick"
+display_name = "Brick"
+personality = "Gorilla-like heavy. Huge arms, tiny legs, small vocabulary."
+power = 10
+speed = 4
+catch_skill = 6
+agility = 3
+charge_skill = 8
+control = 5
+special_id = &"cannon_arm"
+special_name = "Cannon Arm"
+super_id = &"freight_train"
+super_name = "Freight Train"
+recruitment_stage = 1
+hurt_radius = 0.48
+height = 1.55
+body_color = Color(0.36, 0.3, 0.34, 1)
+belly_color = Color(0.62, 0.55, 0.5, 1)
+nose_color = Color(0.25, 0.2, 0.22, 1)
+body_scale = Vector3(1.4, 1.1, 1.25)
+head_scale = 0.9
+nose_scale = Vector3(1.4, 1.0, 1.0)
+arm_scale = 1.8
+leg_scale = 0.55
+eye_scale = 0.8
+foot_scale = 1.4
+ear_style = 0
+has_tail = false

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/character_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+character_id = &"glitch"
+display_name = "Glitch"
+personality = "Bug-eyed reptilian technician. Talks to the ball."
+power = 6
+speed = 6
+catch_skill = 8
+agility = 6
+charge_skill = 7
+control = 10
+special_id = &"dirty_curve"
+special_name = "Dirty Curve"
+super_id = &"wrong_turn"
+super_name = "Wrong Turn"
+recruitment_stage = 5
+hurt_radius = 0.36
+height = 1.65
+body_color = Color(0.18, 0.66, 0.62, 1)
+belly_color = Color(0.75, 0.9, 0.7, 1)
+nose_color = Color(0.95, 0.85, 0.2, 1)
+body_scale = Vector3(0.9, 1.05, 0.9)
+head_scale = 1.0
+nose_scale = Vector3(0.9, 0.7, 1.2)
+arm_scale = 1.05
+leg_scale = 1.1
+eye_scale = 1.7
+foot_scale = 1.2
+ear_style = 2
+has_tail = true

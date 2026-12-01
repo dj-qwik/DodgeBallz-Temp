@@ -1,0 +1,80 @@
+{
+  "round_start": [
+    "Balls out. Let's get stupid.",
+    "Dodge. Duck. Destroy.",
+    "Remember folks, the medical waiver is legally binding.",
+    "Here we go! Nobody stretch, it's too late anyway."
+  ],
+  "hit": [
+    "That's going to leave a legally significant mark.",
+    "Apparently, that was regulation.",
+    "Somebody get a mop.",
+    "Right in the everything!",
+    "Oof. He's seeing his ancestors.",
+    "That ball had a mortgage and a grudge.",
+    "That'll ruin his weekend."
+  ],
+  "big_hit": [
+    "He had a family. Probably.",
+    "The medical staff have quit again.",
+    "What a spectacular waste of athletic potential!",
+    "That's not a dodgeball, that's a felony.",
+    "Somebody call his mother. Or a priest. Or both."
+  ],
+  "caught_out": [
+    "Caught! Thrower, go sit down and think about it.",
+    "Snatched it like a dollar off the sidewalk!",
+    "Hands of glue, brain of soup!"
+  ],
+  "perfect_catch": [
+    "That catch was disgusting. I loved it.",
+    "LAST. POSSIBLE. MOMENT.",
+    "Ice cold! Like his apartment!"
+  ],
+  "revive": [
+    "And somebody crawls back off the bench!",
+    "Back from the dead. Smells like it, too."
+  ],
+  "perfect_drive": [
+    "PERFECT DRIVE! Physics just filed a complaint.",
+    "Full send! Full charge! Full idiot!"
+  ],
+  "super": [
+    "Oh no. Oh no no no.",
+    "Here comes the stupid part!",
+    "Clear the court, that's a SUPER!"
+  ],
+  "block": [
+    "Blocked! With a ball! Like a genius!",
+    "Denied by the gut!"
+  ],
+  "near_miss": [
+    "Missed by a nose hair. A long one.",
+    "Whoosh! Felt that in my fillings."
+  ],
+  "stall": [
+    "Throw the damn ball!",
+    "This isn't a hostage situation, throw it!"
+  ],
+  "sudden_death": [
+    "Sudden death! Emphasis on death.",
+    "Overtime! Extra balls, extra liability!"
+  ],
+  "tiebreak": [
+    "One on one. Mano a creature-o."
+  ],
+  "round_win": [
+    "Round to the Gym Rats! Against all medical advice!",
+    "The Gym Rats take it! Somebody check if that's allowed."
+  ],
+  "round_lose": [
+    "The Gym Rats have been thoroughly dismantled.",
+    "That round goes to the bad guys. Shocking."
+  ],
+  "match_win": [
+    "The Gym Rats win! The gym lives another week!"
+  ],
+  "match_lose": [
+    "Gym Rats lose. Somebody tell the landlord."
+  ]
+}

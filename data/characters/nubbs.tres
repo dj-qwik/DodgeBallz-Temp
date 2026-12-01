@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/character_definition.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+character_id = &"nubbs"
+display_name = "Nubbs"
+personality = "Orange big-nosed captain. Plucky and cheeky."
+power = 7
+speed = 7
+catch_skill = 7
+agility = 7
+charge_skill = 8
+control = 7
+special_id = &"nosebleed_express"
+special_name = "Nosebleed Express"
+super_id = &"nosebleed_express"
+super_name = "Nosebleed Express"
+recruitment_stage = 0
+hurt_radius = 0.38
+height = 1.6
+body_color = Color(1.0, 0.52, 0.12, 1)
+belly_color = Color(1.0, 0.82, 0.55, 1)
+nose_color = Color(0.95, 0.42, 0.42, 1)
+body_scale = Vector3(1, 1, 1)
+head_scale = 1.05
+nose_scale = Vector3(1.7, 1.4, 2.4)
+arm_scale = 1.0
+leg_scale = 1.0
+eye_scale = 1.0
+foot_scale = 1.2
+ear_style = 0
+has_tail = false
