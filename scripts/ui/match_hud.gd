@@ -7,16 +7,16 @@ signal rematch_requested
 signal menu_requested
 signal settings_changed
 
-const CONTROLS := """MOVE  WASD / left stick        AIM  mouse / right stick
-THROW  hold + release LMB / RT    (tap = quick, hold = charged)
-CATCH  RMB / LT  - press right before impact (later = perfect)
-BLOCK  RMB while holding a ball
-DODGE  Ctrl / B      JUMP  Space / A      SPRINT  Shift / L3
-PICK UP  E / X (or LMB near a ball)      PASS  Q / RB
-RHYTHM  F / LB - tap on the 3 beats while charging (+20%)
-SUPER  G / D-pad up (meter full)      SWITCH  Tab      TAUNT  T
-BALLISTIC DRIVE: sprint, jump, full charge, release at the apex
-Opening rush balls must be carried behind your yellow line.
+const CONTROLS := """MOVE  WASD / left stick  (walk over a ball to grab it)
+TARGET  point the mouse at an enemy / right stick
+THROW  hold LMB / RT to charge, let go to throw
+CATCH  RMB / LT just before the ball hits you
+       (holding a ball? RMB blocks instead)
+JUMP  Space / A        DODGE  Shift / B
+BIG THROW: run, hold to charge, jump, let go at the top
+SUPER: when the meter is full, your next full-charge throw
+First balls: carry them behind your yellow line before throwing.
+extras: Tab switch creature, Q pass, T taunt
 F1 hide help   -   Esc pause"""
 
 var m: MatchController
@@ -204,7 +204,7 @@ func _on_notice(c: DodgeballCharacter, text: String) -> void:
 
 func _on_meter_full(c: DodgeballCharacter) -> void:
 	if c.is_human:
-		_set_status("SUPER READY - press G")
+		_set_status("SUPER READY - next full-charge throw!")
 
 
 func _on_sudden_death() -> void:
@@ -267,7 +267,9 @@ func _process(delta: float) -> void:
 		if h.charging:
 			ratio = clampf(h.charge_time / h.full_charge_time(), 0.0, 1.0)
 		_charge.value = ratio
+		_update_prompts(h)
 		for k in 3:
+			_rhythm[k].visible = m.rules.rhythm_enabled
 			var col := Color(0.25, 0.25, 0.25)
 			if h.charging:
 				if h.rhythm_consumed[k]:
@@ -284,6 +286,26 @@ func _process(delta: float) -> void:
 		elif h.held_ball != null:
 			bits.append("ARMED  %.1fs" % h.hold_time)
 		_dodge_label.text = "   ".join(bits)
+
+
+## Coaching prompts: CATCH! when a ball is about to arrive, RELEASE! at the top of a jump.
+func _update_prompts(h: DodgeballCharacter) -> void:
+	if h.charging and not h.on_ground and h.charge_time >= h.full_charge_time() \
+			and h.near_apex(m.rules.perfect_release_window * 0.5 + 0.05):
+		_status.text = "RELEASE!"
+		_status.label_settings.font_color = Color(1.0, 0.85, 0.2)
+		_status_timer = 0.15
+		return
+	if h.held_ball != null or h.catch_timer > 0.0:
+		return
+	for b in m.balls:
+		if b.state == Ball.State.LIVE and b.owner_team != h.team:
+			var pr := ThreatPredictor.predict(b, h, 0.5)
+			if pr.y < 0.3 and pr.x <= 0.4:
+				_status.text = "CATCH!  (right-click)"
+				_status.label_settings.font_color = Color(0.4, 1.0, 0.5)
+				_status_timer = 0.15
+				return
 
 
 func _pips(n: int) -> String:
@@ -320,6 +342,7 @@ func _flash(text: String, seconds: float, color: Color) -> void:
 
 func _set_status(text: String) -> void:
 	_status.text = text
+	_status.label_settings.font_color = Color(1.0, 0.4, 0.3)
 	_status_timer = 1.8
 
 
@@ -401,7 +424,7 @@ func _build_pause(root: Control) -> void:
 	v.add_child(_toggle("Screen shake", SettingsManager.screen_shake > 0.0, func(on): SettingsManager.screen_shake = 1.0 if on else 0.0))
 	v.add_child(_toggle("Aim assist", SettingsManager.aim_assist, func(on): SettingsManager.aim_assist = on))
 	v.add_child(_toggle("Slow-mo on perfect catch", SettingsManager.slow_motion, func(on): SettingsManager.slow_motion = on))
-	v.add_child(_toggle("Rhythm: hold instead of tap", SettingsManager.rhythm_hold, func(on): SettingsManager.rhythm_hold = on))
+	v.add_child(_toggle("Rhythm boost (advanced, next match)", SettingsManager.rhythm_boost, func(on): SettingsManager.rhythm_boost = on))
 
 
 func _toggle(text: String, value: bool, setter: Callable) -> CheckButton:

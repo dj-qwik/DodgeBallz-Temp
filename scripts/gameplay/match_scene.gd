@@ -23,6 +23,7 @@ func _ready() -> void:
 		elif arg.begins_with("--seed="):
 			GameManager.match_seed = int(arg.get_slice("=", 1))
 	var rules := GameManager.rules_for_mode()
+	rules.rhythm_enabled = SettingsManager.rhythm_boost
 	ArenaBuilder.build(self, rules)
 
 	var teams := GameManager.build_teams()
@@ -65,6 +66,7 @@ func _ready() -> void:
 
 func _apply_settings() -> void:
 	match_ctrl.aim_assist = SettingsManager.aim_assist
+	human.aim_assist = SettingsManager.aim_assist
 	match_ctrl.rhythm_hold = SettingsManager.rhythm_hold
 	effects.violence_full = SettingsManager.violence_full
 	effects.slow_motion = SettingsManager.slow_motion

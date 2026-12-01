@@ -23,6 +23,7 @@ var invuln_timer := 0.0
 var velocity := Vector3.ZERO
 var facing := Vector3.RIGHT
 var aim_point := Vector3.ZERO
+var lock_target: DodgeballCharacter = null
 var on_ground := true
 var sprinting := false
 var sprint_jump := false
@@ -254,15 +255,22 @@ func _step_movement(cmd: CharacterCommand, dt: float, m: MatchController, frozen
 			sprint_jump = false
 	m.clamp_to_court(self)
 
-	if cmd.has_aim:
-		var to_aim := ThrowMath.flat(cmd.aim_point - position)
-		if to_aim.length() > 0.15:
-			facing = to_aim.normalized()
+	lock_target = m.character_by_id(cmd.target_id)
+	if lock_target != null and (not lock_target.active or lock_target.team == team):
+		lock_target = null
+	var want := facing
+	if lock_target != null:
+		aim_point = lock_target.chest()
+		want = ThrowMath.flat(aim_point - position)
+	elif cmd.has_aim:
 		aim_point = cmd.aim_point
+		want = ThrowMath.flat(aim_point - position)
 	else:
 		if move.length() > 0.1:
-			facing = move.normalized()
+			want = move
 		aim_point = position + facing * 6.0 + Vector3.UP
+	if want.length() > 0.15:
+		facing = _turn_toward(facing, want.normalized(), rules.turn_speed * dt)
 
 	if not frozen and cmd.dodge and dodge_cooldown <= 0.0 and dodge_timer <= 0.0 and on_ground:
 		dodge_dir = move.normalized() if move.length() > 0.2 else right_dir()
@@ -273,11 +281,24 @@ func _step_movement(cmd: CharacterCommand, dt: float, m: MatchController, frozen
 	rotation.y = atan2(-facing.x, -facing.z)
 
 
+## Rotates a flat unit vector toward another by at most max_angle radians.
+static func _turn_toward(from: Vector3, to: Vector3, max_angle: float) -> Vector3:
+	var a := atan2(from.x, from.z)
+	var b := atan2(to.x, to.z)
+	var diff := wrapf(b - a, -PI, PI)
+	var na := a + clampf(diff, -max_angle, max_angle)
+	return Vector3(sin(na), 0.0, cos(na))
+
+
 func _step_actions(cmd: CharacterCommand, dt: float, m: MatchController) -> void:
 	if cmd.taunt and on_ground and taunt_timer <= 0.0:
 		taunt_timer = 0.9
 		m.emit_cue(&"taunt", position, 1.0, self)
 
+	# Lunchbox's Return to Sender: catch button with a full meter starts the stance
+	if cmd.catch_pressed and rules.auto_super and meter >= 1.0 and held_ball == null \
+			and definition.super_id == &"return_to_sender":
+		m.activate_stance(self)
 	# catch (empty hands) or block (holding a ball)
 	if cmd.catch_pressed and not is_dodging() and catch_lockout <= 0.0:
 		if held_ball != null:
@@ -310,6 +331,8 @@ func _step_actions(cmd: CharacterCommand, dt: float, m: MatchController) -> void
 		charging = false
 		if cmd.pickup or throw_pressed:
 			m.try_pickup(self)
+		elif rules.auto_pickup and not is_dodging():
+			m.try_pickup(self, rules.auto_pickup_radius)
 		return
 
 	if cmd.super_pressed and meter >= 1.0 and definition.super_id != &"return_to_sender":
@@ -330,11 +353,14 @@ func _step_actions(cmd: CharacterCommand, dt: float, m: MatchController) -> void
 		var prev := charge_time
 		charge_time += dt
 		_step_rhythm(cmd, prev, m)
-		if not cmd.throw_held or charge_time >= rules.max_hold_charge:
+		var forced := rules.max_hold_charge > 0.0 and charge_time >= rules.max_hold_charge
+		if not cmd.throw_held or forced:
 			m.throw_ball(self)
 
 
 func _step_rhythm(cmd: CharacterCommand, prev: float, m: MatchController) -> void:
+	if not rules.rhythm_enabled:
+		return
 	for k in 3:
 		var beat := rhythm_beat_time(k)
 		if prev < beat and charge_time >= beat:

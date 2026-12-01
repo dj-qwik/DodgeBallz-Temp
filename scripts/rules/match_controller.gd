@@ -335,13 +335,22 @@ func _any_rush_restricted() -> bool:
 
 # --- possession -------------------------------------------------------------------------
 
-func try_pickup(ch: DodgeballCharacter) -> bool:
+func character_by_id(id: int) -> DodgeballCharacter:
+	if id < 0 or id >= characters.size():
+		return null
+	return characters[id]
+
+
+func try_pickup(ch: DodgeballCharacter, radius: float = -1.0) -> bool:
 	var best: Ball = null
-	var best_d := rules.pickup_radius
+	var best_d := rules.pickup_radius if radius < 0.0 else radius
+	var max_h := ch.definition.height + 0.4 if radius < 0.0 else 1.2
 	for b in balls:
 		if not b.is_collectible():
 			continue
-		if b.position.y > ch.position.y + ch.definition.height + 0.4:
+		if b.pickup_block == ch and b.pickup_block_time > 0.0:
+			continue
+		if b.position.y > ch.position.y + max_h:
 			continue
 		var d := ThrowMath.flat(b.position - ch.position).length()
 		if d <= best_d:
@@ -379,6 +388,8 @@ func drop_ball(ch: DodgeballCharacter) -> void:
 	b.state = Ball.State.DEAD
 	b.position = ch.position + ch.facing * 0.5 + Vector3(0.0, 0.6, 0.0)
 	b.velocity = ch.facing * 1.5 + Vector3.UP * 1.5
+	b.pickup_block = ch
+	b.pickup_block_time = 2.0
 
 
 func _update_possession(dt: float, playing: bool) -> void:
@@ -422,6 +433,9 @@ func throw_ball(ch: DodgeballCharacter) -> void:
 	var def := ch.definition
 	var quick := ch.charge_time < rules.quick_tap_time
 	var charge_ratio := 0.0 if quick else clampf(ch.charge_time / ch.full_charge_time(), 0.0, 1.0)
+	if rules.auto_super and charge_ratio >= 0.999 and ch.meter >= 1.0 and def.super_id != &"return_to_sender":
+		throw_super(ch)
+		return
 	var airborne := not ch.on_ground
 	var running := ch.sprint_jump if airborne else ch.sprinting
 	var momentum := (rules.running_bonus if running else 0.0) + (rules.jump_bonus if airborne else 0.0)
@@ -430,6 +444,10 @@ func throw_ball(ch: DodgeballCharacter) -> void:
 	var drive := airborne and running and charge_ratio >= 0.999
 	var perfect_drive := drive and perfect_air
 	var speed := ThrowMath.throw_speed(rules, charge_ratio, momentum, rhythm, perfect_air, def.power_factor())
+	if practice and ch.team == 1:
+		speed = rules.practice_dummy_throw_speed # soft lobs for catch practice
+		perfect_drive = false
+		airborne = false
 	var tier := 1
 	if perfect_drive:
 		tier = 4
@@ -464,13 +482,17 @@ func _release(ch: DodgeballCharacter, b: Ball, origin: Vector3, vel: Vector3, ti
 func _apply_control_error(ch: DodgeballCharacter, vel: Vector3) -> Vector3:
 	var deg := float(10 - ch.definition.control) * rules.control_error_deg * rng.randf_range(-1.0, 1.0)
 	if not ch.is_human:
-		var ai_err: Array = [6.0, 4.5, 3.0]
+		var ai_err: Array = [9.0, 5.5, 3.0]
 		deg += float(ai_err[clampi(difficulty, 0, 2)]) * rng.randf_range(-1.0, 1.0)
 	return vel.rotated(Vector3.UP, deg_to_rad(deg))
 
 
 ## Limited aim assist: cone, distance and modest velocity prediction. No tracking after release.
 func resolve_aim_target(ch: DodgeballCharacter, speed: float) -> Vector3:
+	var lock := ch.lock_target
+	if lock != null and lock.active and lock.team != ch.team:
+		var lt := ThrowMath.flat(lock.position - ch.position).length() / maxf(speed, 1.0)
+		return lock.chest() + ThrowMath.flat(lock.velocity) * lt * rules.aim_assist_lead
 	var aim := ch.aim_point
 	if aim.y < 0.3:
 		aim.y = 1.0
@@ -504,6 +526,10 @@ func resolve_aim_target(ch: DodgeballCharacter, speed: float) -> Vector3:
 func throw_super(ch: DodgeballCharacter) -> void:
 	var b := ch.held_ball
 	if b == null:
+		return
+	if practice and ch.team == 1:
+		ch.meter = 0.0 # practice dummies never use supers
+		throw_ball(ch)
 		return
 	var sid := ch.definition.super_id
 	var origin := ch.throw_origin()
@@ -643,6 +669,7 @@ func _step_balls(dt: float) -> void:
 			_:
 				_step_loose(b, dt)
 		b.live_time += dt
+		b.pickup_block_time = maxf(0.0, b.pickup_block_time - dt)
 	_resolve_events(events)
 	for b in balls.duplicate():
 		if b.remove_me:
@@ -909,12 +936,13 @@ func _revive(c: DodgeballCharacter) -> void:
 
 func _practice_upkeep(dt: float) -> void:
 	for c in characters:
-		if c.team == 1 and not c.active and match_time - c.eliminated_at >= rules.practice_revive_time:
+		var wait := rules.practice_revive_time if c.team == 1 else 1.0
+		if not c.active and match_time - c.eliminated_at >= wait:
 			_revive(c)
 	for b in balls:
 		if b.state == Ball.State.LOOSE and b.position.x > 0.0:
 			b.idle_time += dt
-			if b.idle_time > 1.2:
+			if b.idle_time > 4.0:
 				b.reset_neutral(Vector3(rng.randf_range(-7.0, -2.0), rules.ball_radius, rng.randf_range(-4.0, 4.0)))
 		else:
 			b.idle_time = 0.0

@@ -14,26 +14,26 @@ barely identifiable adult creatures. Godot 4.7.2, Windows PC.
 
 | Action | Keyboard / mouse | Controller |
 |---|---|---|
-| Move / aim | WASD / mouse | Left / right stick |
-| Throw (tap = quick, hold = charged) | LMB | RT |
-| Catch (empty hands) / block (holding) | RMB | LT |
-| Dodge / jump | Ctrl / Space | B / A |
-| Sprint / pick up | Shift / E (or LMB near a ball) | L3 / X |
-| Pass / rhythm boost | Q / F | RB / LB |
-| Super / switch creature / taunt | G / Tab / T | D-pad up / left-right / down |
+| Move (auto-run; walk over a ball to grab it) | WASD | Left stick |
+| Target (soft lock-on, red ring) | Point the mouse at an enemy | Right stick |
+| Throw: hold to charge, let go to throw | LMB | RT |
+| Catch (empty hands) / block (holding a ball) | RMB | LT |
+| Jump / dodge | Space / Shift | A / B |
 | Pause / help | Esc / F1 | Start |
+| Extras: switch creature, pass, taunt | Tab, Q, T | D-pad |
 
 - **One clean hit eliminates.** Catching a live ball eliminates the thrower and revives your
-  longest-benched teammate. Press catch at the last moment for a *perfect catch*.
-- **Opening rush:** grab a center ball and carry it behind your yellow line before throwing.
-- **Ballistic Drive:** sprint, jump, hold to full charge, release at the top of the jump.
-  Release exactly at the apex for a **Perfect Drive**.
-- **Rhythm boost:** tap F on the three beats while charging (+20% speed). Accessibility option: hold F instead.
-- **Super meter** fills from hits, catches, Perfect Drives, near-miss dodges and blocks. Press G when full.
-- Best of three rounds. Sudden death at 90 s adds extra balls.
+  longest-benched teammate. A **CATCH!** prompt appears when a ball is about to hit you.
+- **First balls:** carry a center ball behind your yellow line before throwing.
+- **Big throw (Ballistic Drive):** run, hold to full charge, jump, let go at the top of the jump
+  (a **RELEASE!** prompt shows the moment) for a **Perfect Drive**. Charge can be held as long as you like.
+- **Super:** when the meter is full, your next full-charge throw is your creature's super
+  (Lunchbox: right-click with a full meter).
+- **Practice:** dummies lob soft throws at you so you can practise catching.
+- Optional advanced mechanic: **rhythm boost** (tap F on three beats while charging) in the menu.
 
 ## Develop
 
-- `tools/build/run_tests.ps1`: headless test suite (21 tests, including full AI-vs-AI matches)
+- `tools/build/run_tests.ps1`: headless test suite (26 tests, including full AI-vs-AI matches)
 - `docs/`: build bible, architecture, roadmap, decisions, balance, network authority, test plan
 - `CLAUDE.md`: standing instructions for Claude Code

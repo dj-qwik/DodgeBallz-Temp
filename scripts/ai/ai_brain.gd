@@ -5,11 +5,11 @@ extends RefCounted
 
 enum Goal { IDLE, SEEK_BALL, CARRY_BACK, ATTACK, POSITION }
 
-const REACTION := [0.32, 0.22, 0.14]
-const THINK := [0.5, 0.32, 0.2]
-const CATCH_BASE := [0.12, 0.22, 0.32]
-const DODGE_BASE := [0.5, 0.7, 0.85]
-const DRIVE_CHANCE := [0.05, 0.12, 0.2]
+const REACTION := [0.42, 0.26, 0.16]
+const THINK := [0.6, 0.36, 0.22]
+const CATCH_BASE := [0.08, 0.2, 0.32]
+const DODGE_BASE := [0.35, 0.6, 0.85]
+const DRIVE_CHANCE := [0.02, 0.1, 0.2]
 const CATCH_LATEST := [0.32, 0.24, 0.2]
 const RELEASE_ERR := [0.16, 0.11, 0.07]
 const RHYTHM_SKILL := [0.0, 0.35, 0.7]
@@ -93,10 +93,6 @@ func _goal_invalid(ch: DodgeballCharacter, m: MatchController) -> bool:
 
 func _think(ch: DodgeballCharacter, m: MatchController) -> void:
 	var side := m.side_sign(ch.team)
-	if dummy:
-		goal = Goal.POSITION
-		move_spot = Vector3(side * rng.randf_range(3.0, 7.5), 0.0, rng.randf_range(-4.0, 4.0))
-		return
 	if ch.held_ball != null:
 		if ch.held_ball.rush_restricted:
 			goal = Goal.CARRY_BACK
@@ -111,6 +107,10 @@ func _think(ch: DodgeballCharacter, m: MatchController) -> void:
 	if target_ball != null:
 		goal = Goal.SEEK_BALL
 		m.claims[target_ball.ball_id] = ch
+		return
+	if dummy:
+		goal = Goal.POSITION
+		move_spot = Vector3(side * rng.randf_range(3.0, 7.5), 0.0, rng.randf_range(-4.0, 4.0))
 		return
 	goal = Goal.POSITION
 	var depth := 6.5 if _enemy_with_ball(ch, m) != null else 4.5
@@ -133,6 +133,10 @@ func _plan_attack(ch: DodgeballCharacter, m: MatchController) -> void:
 	else:
 		charge_goal = rng.randf_range(0.45, 1.05) * ch.full_charge_time()
 	hold_patience = rng.randf_range(1.5, 3.8)
+	if dummy:
+		use_drive = false
+		charge_goal = 0.05
+		hold_patience = rng.randf_range(1.5, 3.0)
 	var side := m.side_sign(ch.team)
 	var tz := target_enemy.position.z if target_enemy != null else 0.0
 	move_spot = Vector3(side * rng.randf_range(3.8, 6.5), 0.0, clampf(tz + rng.randf_range(-2.5, 2.5), -4.0, 4.0))

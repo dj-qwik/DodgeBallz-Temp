@@ -17,3 +17,4 @@
 | D-013 | AI-vs-AI rounds average ~19-27 s, below the 60-90 s target. | Open | Needs human playtesting before further AI tuning; levers listed in GAME_BALANCE.md. |
 | D-014 | Double-tap sprint option not implemented yet. | Open | Phase 3/8 accessibility pass. |
 | D-015 | Git remote: `github.com/MooCrewGames/Game1` branch `Ballz` (moved from an accidental dj-qwik/DodgeBallz-Temp). Git LFS tracks binary assets. | Decided | Provided by owner. |
+| D-016 | Playtest simplification (2026-11-30): soft lock-on aim (enemy nearest the cursor), smooth turning (14 rad/s), auto-run, auto-pickup on contact, Shift = dodge, super fires on a full-charge throw with a full meter, rhythm boost opt-in (off by default), no forced release while charging (bible said 3 s), perfect release window 140 → 220 ms, anti-stall 5/7 s → 6/8 s, easier AI. Practice dummies lob 12 m/s throws for catch practice. | Decided | Owner found aim jerky, too many controls, combos too hard to pull off. |

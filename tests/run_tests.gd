@@ -24,13 +24,18 @@ func _initialize() -> void:
 	_run("dodge shrinks the hurtbox", _t_dodge_hurtbox)
 	_run("center line cannot be crossed (including jumps)", _t_center_line)
 	_run("rush ball must be carried behind activation line", _t_rush_restriction)
-	_run("anti-stall forced drop at 7s", _t_anti_stall)
+	_run("anti-stall forced drop at 8s", _t_anti_stall)
 	_run("simultaneous hits resolve together", _t_simultaneous)
 	_run("pass transfers possession without offensive activation", _t_pass)
 	_run("drive + perfect release tiers", _t_perfect_drive)
 	_run("rhythm taps add bonus", _t_rhythm)
 	_run("switching preserves state", _t_switch)
 	_run("save profile atomic write + backup", _t_save)
+	_run("lock-on target steers throws", _t_lock_on)
+	_run("walking over a ball picks it up", _t_auto_pickup)
+	_run("full meter + full charge fires the super", _t_auto_super)
+	_run("charge can be held (no forced release)", _t_hold_charge)
+	_run("facing turns smoothly", _t_turn_rate)
 	_run("practice: dummies revive, balls return, no round end", _t_practice)
 	_run("AI vs AI best-of-three matches complete (x4)", _t_full_matches)
 	print("\n%d passed, %d failed" % [_passed, _failed])
@@ -314,10 +319,10 @@ func _t_anti_stall() -> bool:
 	m._give_ball(a, m.balls[0])
 	var warned := [false]
 	m.stall_warning.connect(func(_c): warned[0] = true)
-	_idle_steps(m, int(5.5 * 60))
-	var ok := _check(warned[0] and a.held_ball != null, "no warning at 5s")
+	_idle_steps(m, int(6.5 * 60))
+	var ok := _check(warned[0] and a.held_ball != null, "no warning at 6s")
 	_idle_steps(m, int(2.0 * 60))
-	ok = _check(a.held_ball == null, "ball not dropped at 7s") and ok
+	ok = _check(a.held_ball == null, "ball not dropped at 8s") and ok
 	m.free()
 	return ok
 
@@ -403,6 +408,7 @@ func _t_perfect_drive() -> bool:
 
 func _t_rhythm() -> bool:
 	var m := _sandbox(1, 1)
+	m.rules.rhythm_enabled = true
 	var a := m.characters[0]
 	m._give_ball(a, m.balls[0])
 	var hold := CharacterCommand.new()
@@ -468,15 +474,15 @@ func _t_practice() -> bool:
 	m.character_eliminated.connect(func(c, _b, _t, _d, _cause, _f): if c.team == 1: outs[0] += 1)
 	m.character_revived.connect(func(_c): revives[0] += 1)
 	m.start_match()
-	var dummy_threw := [false]
-	m.ball_thrown.connect(func(c, _b): if c.team == 1: dummy_threw[0] = true)
+	var dummy_speeds: Array = []
+	m.ball_thrown.connect(func(c, b): if c.team == 1: dummy_speeds.append(b.throw_speed))
 	for i in 60 * 90:
 		m.step(MatchController.DT)
-		# the practicing creature is AI here; keep it alive so the drill continues
-		m.characters[0].active = true
 	var ok := _check(m.phase == MatchController.Phase.ACTIVE, "practice left ACTIVE phase: %d" % m.phase)
 	ok = _check(outs[0] > 0 and revives[0] > 0, "no dummy outs/revives (outs=%d revives=%d)" % [outs[0], revives[0]]) and ok
-	ok = _check(not dummy_threw[0], "dummies should never throw") and ok
+	ok = _check(dummy_speeds.size() > 0, "dummies never lobbed a ball for catch practice") and ok
+	ok = _check(dummy_speeds.all(func(s): return s <= r.practice_dummy_throw_speed + 0.5), "dummy throws too fast: %s" % str(dummy_speeds)) and ok
+	ok = _check(m.characters[0].active or m.match_time - m.characters[0].eliminated_at < 1.1, "practicing creature not revived") and ok
 	m.free()
 	return ok
 
@@ -508,4 +514,89 @@ func _t_full_matches() -> bool:
 			ticks / 60.0, hits[0], catches[0]])
 		ok = _check(done, "match did not finish (difficulty %d)" % diff) and ok
 		m.free()
+	return ok
+
+
+func _t_lock_on() -> bool:
+	var m := _sandbox(1, 2)
+	var a := m.characters[0]
+	var near := m.characters[1]
+	var far := m.characters[2]
+	a.position = Vector3(-5, 0, 0)
+	near.position = Vector3(5, 0, -3)
+	far.position = Vector3(5, 0, 3)
+	m._give_ball(a, m.balls[0])
+	var cmd := CharacterCommand.new()
+	cmd.target_id = far.char_id
+	cmd.has_aim = true
+	cmd.aim_point = near.position # free aim says "near", lock says "far"
+	for i in 30:
+		_idle_steps(m, 1, {a: cmd})
+	var target := m.resolve_aim_target(a, 20.0)
+	var ok := _check(a.lock_target == far, "lock target not stored")
+	ok = _check(target.distance_to(far.chest()) < 0.5, "throw not aimed at locked target") and ok
+	m.free()
+	return ok
+
+
+func _t_auto_pickup() -> bool:
+	var m := _sandbox(1, 1)
+	var a := m.characters[0]
+	a.position = Vector3(-5, 0, 0)
+	var b := m.balls[0]
+	b.reset_neutral(Vector3(-3, m.rules.ball_radius, 0))
+	var cmd := CharacterCommand.new()
+	cmd.move = Vector2(1, 0)
+	for i in 30:
+		_idle_steps(m, 1, {a: cmd})
+	var ok := _check(a.held_ball == b, "did not auto-pick up the ball")
+	m.free()
+	return ok
+
+
+func _t_auto_super() -> bool:
+	var m := _sandbox(1, 1)
+	var a := m.characters[0]
+	a.position = Vector3(-5, 0, 0)
+	a.meter = 1.0
+	var used: Array = []
+	m.super_used.connect(func(_c, sid): used.append(sid))
+	m._give_ball(a, m.balls[0])
+	var hold := CharacterCommand.new()
+	hold.throw_held = true
+	_idle_steps(m, 1, {a: hold})
+	while a.charge_time < a.full_charge_time() + 0.05:
+		_idle_steps(m, 1, {a: hold})
+	_idle_steps(m, 1)
+	var ok := _check(used.size() == 1 and used[0] == a.definition.super_id, "super not fired: %s" % str(used))
+	ok = _check(a.meter == 0.0, "meter not spent") and ok
+	m.free()
+	return ok
+
+
+func _t_hold_charge() -> bool:
+	var m := _sandbox(1, 1)
+	var a := m.characters[0]
+	m._give_ball(a, m.balls[0])
+	var hold := CharacterCommand.new()
+	hold.throw_held = true
+	_idle_steps(m, int(4.0 * 60), {a: hold})
+	var ok := _check(a.held_ball != null and a.charging, "ball was force-released while charging")
+	m.free()
+	return ok
+
+
+func _t_turn_rate() -> bool:
+	var m := _sandbox(1, 1)
+	var a := m.characters[0]
+	a.facing = Vector3(1, 0, 0)
+	var cmd := CharacterCommand.new()
+	cmd.has_aim = true
+	cmd.aim_point = a.position + Vector3(-5, 1, 0) # directly behind
+	_idle_steps(m, 1, {a: cmd})
+	var turned := rad_to_deg(Vector3(1, 0, 0).angle_to(a.facing))
+	var ok := _check(turned > 5.0 and turned < 30.0, "first-tick turn should be gradual, got %.1f deg" % turned)
+	_idle_steps(m, 30, {a: cmd})
+	ok = _check(a.facing.x < -0.99, "never finished turning") and ok
+	m.free()
 	return ok

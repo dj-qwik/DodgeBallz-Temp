@@ -6,6 +6,7 @@ extends RefCounted
 var move := Vector2.ZERO ## world-space (x, z) direction, length <= 1
 var aim_point := Vector3.ZERO
 var has_aim := false
+var target_id := -1 ## char_id of the locked-on enemy (-1 = free aim)
 var sprint := false
 var jump := false
 var dodge := false

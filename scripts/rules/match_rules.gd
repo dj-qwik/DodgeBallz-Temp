@@ -35,6 +35,9 @@ extends Resource
 @export var dodge_speed: float = 11.0
 @export var dodge_radius_scale: float = 0.55
 @export var dodge_height_scale: float = 0.55
+@export var turn_speed: float = 14.0 ## rad/s; smooth facing so aim never snaps
+@export var auto_pickup: bool = true ## walk over a loose ball to grab it
+@export var auto_pickup_radius: float = 0.75
 
 @export_group("Catching")
 @export var catch_window: float = 0.25
@@ -56,9 +59,12 @@ extends Resource
 @export var throw_speed_cap: float = 42.0
 @export var super_speed_cap: float = 55.0
 @export var full_charge_time: float = 0.85
-@export var max_hold_charge: float = 3.0
+@export var max_hold_charge: float = 0.0 ## 0 = no forced release (playtest D-016)
 @export var quick_tap_time: float = 0.12
-@export var perfect_release_window: float = 0.14
+@export var perfect_release_window: float = 0.22
+@export var rhythm_enabled: bool = false ## optional advanced mechanic (settings)
+@export var auto_super: bool = true ## full meter + full-charge throw fires the super
+@export var practice_dummy_throw_speed: float = 12.0
 @export var perfect_release_mult: float = 1.15
 @export var rhythm_beat_interval: float = 0.26
 @export var rhythm_tolerance: float = 0.07
@@ -76,8 +82,8 @@ extends Resource
 @export var rest_speed: float = 1.2
 
 @export_group("Anti-stall")
-@export var hold_warning: float = 5.0
-@export var hold_drop: float = 7.0
+@export var hold_warning: float = 6.0
+@export var hold_drop: float = 8.0
 
 @export_group("Super meter")
 @export var meter_hit: float = 0.25

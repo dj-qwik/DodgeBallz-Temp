@@ -112,10 +112,12 @@ func _process(_delta: float) -> void:
 		_ring.visible = true
 		_ring.position = Vector3(h.position.x, 0.03, h.position.z)
 		_ring_mat.albedo_color = Color(1.0, 0.15, 0.1) if h.panic else Color(1.0, 1.0, 0.3)
-		_aim_marker.visible = h.held_ball != null
+		var t := h.lock_target
+		_aim_marker.visible = t != null and t.active
 		if _aim_marker.visible:
-			var t := m.resolve_aim_target(h, 24.0)
-			_aim_marker.position = Vector3(t.x, 0.04, t.z)
+			_aim_marker.position = Vector3(t.position.x, 0.05, t.position.z)
+			var pulse := 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.012) if h.held_ball != null else 1.0
+			_aim_marker.scale = Vector3(1.9 * pulse, 0.1, 1.9 * pulse)
 	else:
 		_ring.visible = false
 		_aim_marker.visible = false
