@@ -1,6 +1,11 @@
+# Godot 4+ specific ignores
 .godot/
+/android/
 build/
 *.tmp
 *.translation
 export_credentials.cfg
 .claude/settings.local.json
+
+# macOS
+.DS_Store
